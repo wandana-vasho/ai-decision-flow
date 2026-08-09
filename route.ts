@@ -1,23 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
-import { randomUUID } from "crypto";
-import { inngest } from "@/lib/inngest/client";
-import { initResult } from "@/lib/inngest/result-store";
+import { getResult } from "@/lib/inngest/result-store";
 
-export async function POST(req: NextRequest) {
-  const body = await req.json();
-  const { nodes, edges, startNodeId } = body;
-
-  if (!startNodeId) {
-    return NextResponse.json({ error: "startNodeId is required" }, { status: 400 });
+export async function GET(req: NextRequest) {
+  const runKey = req.nextUrl.searchParams.get("runKey");
+  if (!runKey) {
+    return NextResponse.json({ error: "runKey is required" }, { status: 400 });
   }
 
-  const runKey = randomUUID();
-  initResult(runKey);
+  const result = getResult(runKey);
+  if (!result) {
+    return NextResponse.json({ status: "unknown" });
+  }
 
-  await inngest.send({
-    name: "workflow/execute",
-    data: { runKey, nodes, edges, startNodeId },
-  });
-
-  return NextResponse.json({ runKey });
+  return NextResponse.json(result);
 }
